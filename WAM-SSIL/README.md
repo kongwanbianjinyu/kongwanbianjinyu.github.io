@@ -4,6 +4,7 @@ Project page for the paper by Jiachen Jiang, Zheda Mai, Huminhao Zhu, Yifei Yao 
 
 - Project page: https://kongwanbianjinyu.github.io/WAM-SSIL/
 - Paper: https://arxiv.org/abs/2612.02020
+- Code: https://github.com/kongwanbianjinyu/WAM-SSIL
 
 ## Editing the page
 
