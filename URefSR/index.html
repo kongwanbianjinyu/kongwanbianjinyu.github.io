@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URefSR · Use What Helps, Ignore What Doesn’t: Utility-Aware One-Step Diffusion for Reference-Based Super-Resolution</title>
+  <meta name="description" content="URefSR is a one-step diffusion model for reference-based super-resolution that gains more from a more relevant reference and is not degraded by irrelevant ones. Utility-aware training lets the model select its own training references without relevance labels.">
+  <meta name="keywords" content="reference-based super-resolution, RefSR, one-step diffusion, reference utility, reference collapse, expectation-maximization, retrieval, MM-DiT, SD3.5, URefSR, CUFED5, WR-SR">
+  <link rel="canonical" href="https://kongwanbianjinyu.github.io/URefSR/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Use What Helps, Ignore What Doesn’t: Utility-Aware One-Step Diffusion for Reference-Based Super-Resolution">
+  <meta property="og:description" content="URefSR uses the detail of a relevant reference and is unaffected by an irrelevant one. State of the art on CUFED5, WR-SR, Bird and Face.">
+  <meta property="og:url" content="https://kongwanbianjinyu.github.io/URefSR/">
+  <meta property="og:image" content="https://kongwanbianjinyu.github.io/URefSR/static/images/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Use What Helps, Ignore What Doesn’t (URefSR)">
+  <meta name="twitter:description" content="Utility-aware one-step diffusion for reference-based super-resolution.">
+  <meta name="twitter:image" content="https://kongwanbianjinyu.github.io/URefSR/static/images/og-image.jpg">
+
+  <meta name="citation_title" content="Use What Helps, Ignore What Doesn’t: Utility-Aware One-Step Diffusion for Reference-Based Super-Resolution">
+  <meta name="citation_author" content="Jiang, Jiachen">
+  <meta name="citation_author" content="Ding, Tianyu">
+  <meta name="citation_author" content="Zhou, Jinxin">
+  <meta name="citation_author" content="Zhu, Huminhao">
+  <meta name="citation_author" content="Wang, Zhao-Yang">
+  <meta name="citation_author" content="Liu, Junhua">
+  <meta name="citation_author" content="Zhu, Zhihui">
+  <meta name="citation_author" content="Liang, Luming">
+  <meta name="citation_publication_date" content="2026/12/01">
+  <meta name="citation_arxiv_id" content="2612.01952">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.01952">
+
+  <link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script src="static/js/main.js" defer></script>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap topnav-inner">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>URefSR
+    </a>
+    <div class="topnav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#collapse">Problem</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#comparison">Comparison</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="venue">arXiv 2026</p>
+    <h1><span class="hl-help">Use What Helps</span>, <span class="hl-ignore">Ignore What Doesn’t</span></h1>
+    <p class="method-name"><strong>URefSR</strong><span aria-hidden="true"> · </span><span class="sr-only">: </span>Utility-Aware One-Step Diffusion for Reference-Based Super-Resolution</p>
+
+    <ul class="authors">
+      <li><a href="https://kongwanbianjinyu.github.io/">Jiachen Jiang</a><sup>1,*</sup></li>
+      <li><a href="https://www.tianyuding.com/">Tianyu Ding</a><sup>4,*,†</sup></li>
+      <li><a href="https://scholar.google.com/citations?user=XR5CQJcAAAAJ&amp;hl=en">Jinxin Zhou</a><sup>4</sup></li>
+      <li><span class="name">Huminhao Zhu</span><sup>1</sup></li>
+      <li><span class="name">Zhao-Yang Wang</span><sup>2</sup></li>
+      <li><span class="name">Junhua Liu</span><sup>3</sup></li>
+      <li><a href="https://zhihuizhu.github.io/">Zhihui Zhu</a><sup>1</sup></li>
+      <li><a href="https://sites.google.com/site/lumingliangshomepage/">Luming Liang</a><sup>4,†</sup></li>
+    </ul>
+    <ul class="affils">
+      <li><sup>1</sup>The Ohio State University</li>
+      <li><sup>2</sup>Temple University</li>
+      <li><sup>3</sup>University of Southern California</li>
+      <li><sup>4</sup>Microsoft</li>
+    </ul>
+    <p class="author-notes"><sup>*</sup>Equal contribution &nbsp;&nbsp;<sup>†</sup>Corresponding authors</p>
+
+    <div class="buttons">
+      <a class="btn" href="https://arxiv.org/pdf/2612.01952">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper
+      </a>
+      <a class="btn" href="https://arxiv.org/abs/2612.01952">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>arXiv
+      </a>
+      <a class="btn btn-ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="section section-tight" id="overview" aria-label="Overview">
+    <div class="wrap">
+      <figure class="figure">
+        <div class="figure-card"><a href="static/images/teaser.jpg" class="zoomable"><img src="static/images/teaser.jpg" width="2401" height="458" alt="A low-quality input of a wedding arch. With a relevant reference photo, AdaRefSR gains little while URefSR recovers the flowers. With a noise image as reference, AdaRefSR is degraded while URefSR is unaffected."></a></div>
+        <figcaption><strong>A relevant reference should help; an irrelevant one should not hurt.</strong> Reference-based super-resolution restores a low-quality (LQ) input with a reference image, which may show the same scene (relevant) or be an unrelated distractor (irrelevant). Prior methods such as AdaRefSR gain little from a relevant reference and are degraded by an irrelevant one. URefSR uses the detail of a relevant reference and is unaffected by an irrelevant one.</figcaption>
+      </figure>
+
+      <div class="stats">
+        <div class="stat">
+          <p class="stat-label">LPIPS on CUFED5 (L1 reference)</p>
+          <p class="stat-value">0.208</p>
+          <p class="stat-delta good">−28% vs. AdaRefSR (0.289)</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">FID on CUFED5 (L1 reference)</p>
+          <p class="stat-value">84.5</p>
+          <p class="stat-delta good">vs. 127.9 for AdaRefSR</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Utility from irrelevant references</p>
+          <p class="stat-value">±0.03</p>
+          <p class="stat-delta">of zero for all seven · AdaRefSR down to −0.22</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Speed on one RTX A5000</p>
+          <p class="stat-value">3.93 <span class="unit">img/s</span></p>
+          <p class="stat-delta">1.4× AdaRefSR at half the memory</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="abstract">
+    <div class="wrap prose">
+      <p class="eyebrow">Abstract</p>
+      <h2 class="sr-only">Abstract</h2>
+      <p class="abstract">Reference-based super-resolution (RefSR) restores a low-quality (LQ) image with an auxiliary reference image. In practice, references are often retrieved and vary in relevance, and some are unrelated distractors. Existing RefSR methods handle such references poorly: they gain little from relevant references, even from the ground truth itself, and irrelevant references degrade the diffusion-based ones. We call this failure <em>reference collapse</em> and quantify it with <em>reference utility</em>, the relative output quality change that the reference brings. A RefSR model should instead gain more from a more relevant reference and completely ignore an irrelevant one. Our utility-aware training takes one expectation–maximization step: it trains every target with the candidate reference that most lowers the model’s denoising loss. The model thus selects its own training references and needs no labels of which candidates are relevant. The output of our one-step model URefSR improves as the reference becomes more relevant and is not degraded by irrelevant references. Across four RefSR benchmarks, it also outperforms state-of-the-art methods on most metrics.</p>
+    </div>
+  </section>
+
+  <section class="section" id="collapse">
+    <div class="wrap">
+      <div class="split">
+        <div class="split-text">
+          <p class="eyebrow">Problem</p>
+          <h2>Reference collapse: little help, easy harm</h2>
+          <p>References retrieved from the web or a photo collection vary in relevance, and some are unrelated distractors. To ask how well a RefSR model uses its reference, we measure <strong>reference utility</strong>: the fraction of the model’s own no-reference error that the reference removes.</p>
+          <div class="formula" role="math" aria-label="U sub d of R equals one minus d of G theta of y and R, x, divided by d of G theta of y and the null reference, x">
+            <span><var>U</var><sub><var>d</var></sub>(<var>R</var>) = 1 −</span>
+            <span class="frac"><span><var>d</var>(<var>G</var><sub>θ</sub>(<var>y</var>, <var>R</var>), <var>x</var>)</span><span><var>d</var>(<var>G</var><sub>θ</sub>(<var>y</var>, ∅), <var>x</var>)</span></span>
+          </div>
+          <p class="formula-note"><b>U&nbsp;&gt;&nbsp;0</b>: the reference helped. <b>U&nbsp;&lt;&nbsp;0</b>: it hurt. <b>U&nbsp;≈&nbsp;0</b>: it was ignored. <b>U&nbsp;=&nbsp;1</b> only when the output equals the ground truth, so the ground truth as reference is an oracle. Distances: pixel MSE (fidelity), LPIPS (perception) and Sobel-gradient MSE (edges).</p>
+        </div>
+        <figure class="figure split-media">
+          <div class="figure-card"><img src="static/images/utility_schematic.png" width="1401" height="432" loading="lazy" alt="Three schematic utility curves against reference relevance. (a) Existing RefSR: little help for relevant references, harm for irrelevant ones. (b) Guidance: more help but also more harm. (c) Utility-aware training: no harm for irrelevant references and more help for relevant ones."></div>
+          <figcaption>Utility curves (schematic). (a) Existing methods gain little and can be harmed. (b) Classifier-free guidance scales every reaction, the harm together with the help. (c) The target that URefSR approaches: zero for irrelevant references, rising with relevance.</figcaption>
+        </figure>
+      </div>
+
+      <div class="mixers">
+        <article class="mixer mixer-help">
+          <p class="mixer-kicker">Observation 1</p>
+          <h3>Relevant references barely help</h3>
+          <p>On CUFED5, the fidelity and edge utility of every prior method stays between −0.02 and 0.06 at all five relevance levels, and even the ground truth as reference raises it to at most 0.07. Only the perceptual utility of AdaRefSR grows with relevance, from 0.14 at L5 to 0.21 at L1.</p>
+        </article>
+        <article class="mixer mixer-ignore">
+          <p class="mixer-kicker">Observation 2</p>
+          <h3>Irrelevant references hurt</h3>
+          <p>A salt-and-pepper reference lowers the perceptual utility of AdaRefSR to −0.22 and its fidelity utility to −0.16, although AdaRefSR gates its reference attention by an estimate of the LQ–reference correlation. The output follows the generative prior instead of the reference.</p>
+        </article>
+      </div>
+
+      <figure class="figure">
+        <div class="figure-card"><a href="static/images/collapse.jpg" class="zoomable"><img src="static/images/collapse.jpg" width="2401" height="1394" loading="lazy" alt="Top: utility curves for fidelity, perception and edges on CUFED5 for C2-Matching, DATSR, ReFIR, AdaRefSR and URefSR, from seven irrelevant references through L5 to L1 and the ground truth. URefSR stays at zero on the irrelevant side and rises steeply toward the ground truth. Bottom: a hockey-rink example where only URefSR recovers the logo from the relevant reference."></a></div>
+        <figcaption><strong>Reference collapse on CUFED5.</strong> Top: utility from seven irrelevant references, through no reference (∅) and the CUFED5 levels L5–L1, to the ground truth, with ±1 std bands over the images. Bottom: ReFIR and AdaRefSR miss the logo with every reference; URefSR ignores both irrelevant references and draws the logo from the relevant one and the ground truth. Click to open at full resolution.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section alt" id="method">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Method</p>
+        <h2>The model chooses its own training references</h2>
+        <p class="lead">Collapse is learned in training: a model ignores a reference it does not need to lower its loss. In retrieval-based RefSR, every training target comes with <var>M</var> candidate references and no labels of which ones are useful. Utility-aware training treats the useful candidate as a latent variable and takes <strong>one expectation–maximization step</strong>, in two stages.</p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure-card"><a href="static/images/method.jpg" class="zoomable"><img src="static/images/method.jpg" width="2401" height="1346" loading="lazy" alt="(a) Utility-aware training: a target retrieves top-M candidates from an image pool; Stage 1 trains with a random candidate; a frozen copy scores all candidates; Stage 2 trains with the argmax candidate. (b) URefSR: LQ and reference are VAE-encoded; reference tokens are concatenated to image tokens in an MM-DiT with LoRA; the output is decoded and trained with L2, LPIPS and GAN losses. (c) The scorer compares the denoising loss with and without the reference on shared noise."></a></div>
+        <figcaption><strong>Utility-aware training and URefSR.</strong> (a) Each target retrieves <var>M</var> = 8 candidates from an unlabeled image pool. Stage 1 trains the model with a random candidate per target. Its frozen copy, the scorer, ranks every target’s candidates once by their loss gap, and Stage 2 continues training with each target’s top candidate. (b) URefSR appends reference tokens, or a learned null token ∅, to the joint attention of every MM-DiT block. (c) The score of a candidate is the loss gap between the reference and null branches on shared noise.</figcaption>
+      </figure>
+
+      <div class="mixers">
+        <article class="mixer mixer-help">
+          <p class="mixer-kicker">E-step · score</p>
+          <h3>Rank candidates by their loss gap</h3>
+          <p>The frozen Stage-1 model evaluates each candidate <var>R</var> and the null token on <var>K</var> = 8 shared noises. The drop in its denoising loss estimates how much more probable the reference makes the target, which is its utility:</p>
+          <div class="formula" role="math" aria-label="Delta of x, y, R equals one over K times the sum over k of the null loss minus the reference loss">
+            <span>Δ(<var>x</var>, <var>y</var>, <var>R</var>) =</span>
+            <span class="frac"><span>1</span><span><var>K</var></span></span>
+            <span>Σ<sub><var>k</var></sub> ( ℓ<sub><var>k</var></sub><sup>∅</sup> − ℓ<sub><var>k</var></sub><sup><var>R</var></sup> )</span>
+          </div>
+          <p class="mixer-foot">No relevance labels: the model scores its own candidates, once, before Stage 2.</p>
+        </article>
+        <article class="mixer mixer-ours">
+          <p class="mixer-kicker">M-step · train</p>
+          <h3>Train each target with its top candidate</h3>
+          <p>Stage 2 continues from Stage 1 and pairs every target with its highest-scoring candidate. The reference is dropped with probability 0.15 so that the null branch stays trained. Look-alikes, about half of all candidates, no longer dilute the useful one.</p>
+          <p class="mixer-foot">Inference runs the model once with the given reference: no scorer, no guidance.</p>
+        </article>
+      </div>
+
+      <div class="split arch">
+        <div class="split-text">
+          <h3>URefSR: one step, one transformer</h3>
+          <p>URefSR fine-tunes the MM-DiT of SD3.5-medium with LoRA. A separate patch embedding turns the reference’s VAE latent into tokens that are appended to the image tokens, so every block attends between image and reference and learns a soft correspondence. The reference need not be aligned with the input, and no ReferenceNet, ControlNet or matching module is needed. Starting from the LQ latent at noise level 0.43, one transformer pass produces the output.</p>
+        </div>
+        <ul class="ticks">
+          <li class="t-help"><strong>42.2M trainable parameters</strong> on a frozen SD3.5-medium backbone (LoRA rank 32).</li>
+          <li class="t-help"><strong>Retrieval pool from YFCC100M albums:</strong> 10,954 training targets, 65,722 crops, 8 DINOv2-retrieved candidates per target.</li>
+          <li class="t-help"><strong>Training:</strong> 10k Stage-1 and 35k Stage-2 iterations on 8 RTX A5000 GPUs.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Results</p>
+        <h2>State of the art on four RefSR benchmarks</h2>
+        <p class="lead">Real-world ×4 degradation. The main evaluation is <strong>CUFED5</strong> with its most relevant reference (L1); <strong>WR-SR</strong> uses web-retrieved references, and <strong>Bird</strong> and <strong>Face</strong> come from AdaRefSR. All inputs are the LQ images released with AdaRefSR.</p>
+      </div>
+
+      <div class="tabs" data-tabs>
+        <div class="tablist" role="tablist" aria-label="Result tables">
+          <button role="tab" id="tab-cufed" aria-controls="panel-cufed" aria-selected="true">CUFED5</button>
+          <button role="tab" id="tab-other" aria-controls="panel-other" aria-selected="false" tabindex="-1">WR-SR · Bird · Face</button>
+          <button role="tab" id="tab-refs" aria-controls="panel-refs" aria-selected="false" tabindex="-1">Across references</button>
+          <button role="tab" id="tab-abl" aria-controls="panel-abl" aria-selected="false" tabindex="-1">Ablations</button>
+        </div>
+
+        <div role="tabpanel" id="panel-cufed" aria-labelledby="tab-cufed" tabindex="0">
+          <p class="table-caption" id="cap-cufed">URefSR has the best SSIM, LPIPS, FID, NIQE and CLIPIQA, the second-best PSNR and MUSIQ, and the highest utility in all three distances. Against AdaRefSR it lowers <strong>LPIPS from 0.289 to 0.208</strong> and <strong>FID from 127.9 to 84.5</strong>. Only the matching-based methods reach a higher PSNR, and their outputs are blurry.</p>
+<div class="table-scroll"><table class="results" aria-describedby="cap-cufed">
+<thead><tr class="group"><th></th><th colspan="2"></th><th colspan="7">Image quality</th><th colspan="3">Reference utility</th></tr>
+<tr><th scope="col">Method</th><th scope="col">Ref</th><th scope="col">Steps</th><th scope="col">PSNR↑</th><th scope="col">SSIM↑</th><th scope="col">LPIPS↓</th><th scope="col">FID↓</th><th scope="col">NIQE↓</th><th scope="col">MUSIQ↑</th><th scope="col">CLIPIQA↑</th><th scope="col">U<sub>MSE</sub>↑</th><th scope="col">U<sub>LPIPS</sub>↑</th><th scope="col">U<sub>Sobel</sub>↑</th></tr></thead><tbody>
+<tr><th scope="row">C<sup>2</sup>-Matching</th><td class="ref-yes">✓</td><td>1</td><td class="best">21.02</td><td>0.5303</td><td>0.8040</td><td>292.59</td><td>9.5425</td><td>16.89</td><td>0.1227</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+<tr><th scope="row">DATSR</th><td class="ref-yes">✓</td><td>1</td><td class="best">21.02</td><td>0.5306</td><td>0.8071</td><td>292.77</td><td>9.6305</td><td>16.87</td><td>0.1269</td><td>0.00</td><td>0.01</td><td>0.01</td></tr>
+<tr><th scope="row">Real-ESRGAN</th><td class="ref-no">✗</td><td>1</td><td>20.31</td><td class="second">0.5543</td><td>0.3697</td><td>175.91</td><td>3.8861</td><td>64.71</td><td>0.4214</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">S3Diff</th><td class="ref-no">✗</td><td>1</td><td>20.46</td><td>0.5234</td><td>0.3544</td><td>160.13</td><td class="second">3.7096</td><td>63.85</td><td>0.5238</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">OSEDiff</th><td class="ref-no">✗</td><td>1</td><td>18.87</td><td>0.4935</td><td>0.3669</td><td>150.75</td><td>4.0005</td><td>65.24</td><td>0.5077</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">PiSA-SR</th><td class="ref-no">✗</td><td>1</td><td>20.34</td><td>0.5286</td><td>0.3707</td><td>164.69</td><td>4.1992</td><td>64.28</td><td>0.5043</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">SUPIR+ReFIR</th><td class="ref-yes">✓</td><td>50</td><td>19.00</td><td>0.4711</td><td>0.4359</td><td>151.27</td><td>4.2745</td><td>62.74</td><td>0.4235</td><td>0.04</td><td>0.08</td><td>0.02</td></tr>
+<tr><th scope="row">SeeSR+ReFIR</th><td class="ref-yes">✓</td><td>50</td><td>20.22</td><td>0.5255</td><td>0.3452</td><td>137.37</td><td>3.7426</td><td class="best">70.54</td><td class="second">0.5538</td><td class="second">0.06</td><td>0.05</td><td class="second">0.05</td></tr>
+<tr><th scope="row">iRAG</th><td class="ref-yes">✓</td><td>50</td><td>19.46</td><td>0.4944</td><td>0.4348</td><td>176.16</td><td>4.2657</td><td>60.28</td><td>0.4409</td><td>0.01</td><td>0.01</td><td>0.00</td></tr>
+<tr><th scope="row">AdaRefSR</th><td class="ref-yes">✓</td><td>1</td><td>20.48</td><td>0.5461</td><td class="second">0.2894</td><td class="second">127.89</td><td>3.8701</td><td>67.91</td><td>0.5174</td><td>0.00</td><td class="second">0.21</td><td>0.00</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="ref-yes">✓</td><td>1</td><td class="second">20.87</td><td class="best">0.5928</td><td class="best">0.2082</td><td class="best">84.50</td><td class="best">3.3900</td><td class="second">69.57</td><td class="best">0.5657</td><td class="best">0.13</td><td class="best">0.33</td><td class="best">0.17</td></tr>
+</tbody></table></div>
+          <p class="table-key">CUFED5, L1 reference, real-world ×4, <var>n</var> = 126. U: utility of the L1 reference for fidelity, perception and edges. <b>Bold</b> is best, underlined second best. Baseline image-quality numbers are those AdaRefSR reports on the same inputs; iRAG is our reproduction.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-other" aria-labelledby="tab-other" tabindex="0" hidden>
+          <p class="table-caption" id="cap-other">URefSR leads AdaRefSR in six of seven metrics on WR-SR, four on Bird and five on Face, and has the best LPIPS and FID of all baselines on all three sets. On every set, the reference improves its LPIPS and FID over its own no-reference output.</p>
+<div class="table-scroll"><table class="results" aria-describedby="cap-other">
+<thead><tr><th scope="col">Method</th><th scope="col">PSNR↑</th><th scope="col">SSIM↑</th><th scope="col">LPIPS↓</th><th scope="col">FID↓</th><th scope="col">NIQE↓</th><th scope="col">MUSIQ↑</th><th scope="col">CLIPIQA↑</th></tr></thead><tbody>
+<tr class="section"><th colspan="8" scope="rowgroup">WR-SR</th></tr>
+<tr><th scope="row">AdaRefSR</th><td>21.97</td><td>0.5777</td><td>0.3061</td><td>53.28</td><td>3.7429</td><td>69.86</td><td class="best">0.6612</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="best">22.04</td><td class="best">0.5821</td><td class="best">0.2848</td><td class="best">41.37</td><td class="best">3.6699</td><td class="best">70.52</td><td>0.6502</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">Bird</th></tr>
+<tr><th scope="row">AdaRefSR</th><td class="best">25.30</td><td class="best">0.7292</td><td>0.2536</td><td>36.42</td><td>5.1771</td><td>72.00</td><td class="best">0.8303</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td>25.26</td><td>0.7273</td><td class="best">0.2377</td><td class="best">36.16</td><td class="best">4.5362</td><td class="best">73.13</td><td>0.7784</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">Face</th></tr>
+<tr><th scope="row">AdaRefSR</th><td class="best">27.13</td><td class="best">0.7523</td><td>0.1749</td><td>42.70</td><td>4.4880</td><td>74.38</td><td>0.6453</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="best">27.13</td><td>0.7482</td><td class="best">0.1602</td><td class="best">36.97</td><td class="best">4.0624</td><td class="best">74.61</td><td class="best">0.6471</td></tr>
+</tbody></table></div>
+          <p class="table-key">Real-world ×4. AdaRefSR numbers as reported in its paper. <b>Bold</b> is the better of each pair.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-refs" aria-labelledby="tab-refs" tabindex="0" hidden>
+          <p class="table-caption" id="cap-refs">Same model, references of different relevance. With an irrelevant reference, URefSR keeps its no-reference quality, while noise and another scene raise the LPIPS of AdaRefSR above its own no-reference value. Given the ground truth, URefSR reaches <strong>25.63 dB</strong> against 20.54 dB for AdaRefSR.</p>
+<div class="table-scroll"><table class="results" aria-describedby="cap-refs">
+<thead><tr><th scope="col">Method</th><th scope="col">PSNR↑</th><th scope="col">SSIM↑</th><th scope="col">LPIPS↓</th><th scope="col">FID↓</th><th scope="col">NIQE↓</th><th scope="col">MUSIQ↑</th><th scope="col">CLIPIQA↑</th></tr></thead><tbody>
+<tr class="section"><th colspan="8" scope="rowgroup">Irrelevant · salt-and-pepper noise</th></tr>
+<tr><th scope="row">AdaRefSR</th><td>19.77</td><td>0.4157</td><td>0.4460</td><td>209.09</td><td>3.8644</td><td>58.34</td><td class="best">0.5106</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="best">20.22</td><td class="best">0.5406</td><td class="best">0.3114</td><td class="best">126.87</td><td class="best">3.4540</td><td class="best">67.72</td><td>0.5093</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">Irrelevant · another scene</th></tr>
+<tr><th scope="row">AdaRefSR</th><td class="best">20.47</td><td>0.5350</td><td>0.4083</td><td>145.80</td><td>3.9448</td><td>67.14</td><td>0.4928</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td>20.19</td><td class="best">0.5388</td><td class="best">0.3101</td><td class="best">125.13</td><td class="best">3.4486</td><td class="best">67.98</td><td class="best">0.5113</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">No reference (∅)</th></tr>
+<tr><th scope="row">AdaRefSR</th><td class="best">20.52</td><td>0.5207</td><td>0.3770</td><td>166.34</td><td>3.7578</td><td>60.13</td><td>0.4663</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td>20.26</td><td class="best">0.5412</td><td class="best">0.3110</td><td class="best">125.54</td><td class="best">3.4544</td><td class="best">67.69</td><td class="best">0.5072</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">Relevant · CUFED5 L1</th></tr>
+<tr><th scope="row">AdaRefSR</th><td>20.48</td><td>0.5461</td><td>0.2894</td><td>127.98</td><td>3.8691</td><td>67.91</td><td>0.5171</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="best">20.87</td><td class="best">0.5928</td><td class="best">0.2082</td><td class="best">84.50</td><td class="best">3.3900</td><td class="best">69.57</td><td class="best">0.5657</td></tr>
+<tr class="section"><th colspan="8" scope="rowgroup">Oracle · ground truth</th></tr>
+<tr><th scope="row">AdaRefSR</th><td>20.54</td><td>0.5531</td><td>0.2673</td><td>114.96</td><td>3.8159</td><td>68.25</td><td>0.5288</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td class="best">25.63</td><td class="best">0.8150</td><td class="best">0.0966</td><td class="best">34.87</td><td class="best">3.3462</td><td class="best">70.82</td><td class="best">0.5809</td></tr>
+</tbody></table></div>
+          <p class="table-key">CUFED5, real-world ×4, <var>n</var> = 126. Without a reference, AdaRefSR bypasses its reference pathway. <b>Bold</b> is the better of each pair. The paper lists all 14 references of the sweep.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-abl" aria-labelledby="tab-abl" tabindex="0" hidden>
+          <p class="table-caption" id="cap-abl">Every variant has the same backbone, Stage-1 model and total iterations, and changes only how Stage 2 picks references. Selecting by utility beats uniform sampling and top-1 DINOv2 similarity on every metric, and keeps irrelevant references harmless (U<sub>irr</sub> ≈ 0). How the scores are used matters little; hard selection is best and has no hyperparameter.</p>
+<div class="table-scroll"><table class="results" aria-describedby="cap-abl">
+<thead><tr><th scope="col">Variant</th><th scope="col">PSNR↑</th><th scope="col">LPIPS↓</th><th scope="col">FID↓</th><th scope="col">U<sub>L1</sub>↑</th><th scope="col">U<sub>GT</sub>↑</th><th scope="col">U<sub>irr</sub>↑</th></tr></thead><tbody>
+<tr class="section"><th colspan="7" scope="rowgroup">Stage-2 reference selection</th></tr>
+<tr><th scope="row">Uniform sampling</th><td>20.32</td><td>0.2584</td><td>103.5</td><td>0.164</td><td>0.450</td><td>−0.105</td></tr>
+<tr><th scope="row">Similarity-based (top-1 DINOv2)</th><td>20.55</td><td>0.2359</td><td>94.4</td><td>0.236</td><td>0.620</td><td>−0.083</td></tr>
+<tr class="ours"><th scope="row">Utility-based (ours)</th><td class="best">20.87</td><td class="best">0.2082</td><td class="best">84.5</td><td class="best">0.326</td><td class="best">0.677</td><td class="best">−0.001</td></tr>
+<tr class="section"><th colspan="7" scope="rowgroup">How Stage 2 uses the scores</th></tr>
+<tr><th scope="row">Weighted loss</th><td>20.83</td><td>0.2089</td><td>85.4</td><td>0.324</td><td>0.675</td><td>−0.005</td></tr>
+<tr><th scope="row">Soft sampling</th><td>20.85</td><td>0.2099</td><td>86.6</td><td>0.320</td><td>0.674</td><td>−0.003</td></tr>
+<tr class="ours"><th scope="row">Hard sampling (ours)</th><td class="best">20.87</td><td class="best">0.2082</td><td class="best">84.5</td><td class="best">0.326</td><td class="best">0.677</td><td class="best">−0.001</td></tr>
+</tbody></table></div>
+          <p class="table-key">CUFED5, L1 reference. U<sub>L1</sub>, U<sub>GT</sub>: perceptual utility of the L1 reference and of the ground truth; U<sub>irr</sub>: average over irrelevant references. Means over three training seeds. <b>Bold</b> is best within each group.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="comparison">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Visual comparison</p>
+        <h2>Detail from the reference, not from the prior</h2>
+        <p class="lead">Every method gets the same reference. Drag the divider to compare URefSR (right) with the input, three diffusion-based RefSR baselines or the ground truth (left). Each panel shows the image with two magnified regions on its right.</p>
+      </div>
+
+      <div class="compare" data-compare>
+        <div class="compare-stage" style="--pos:50%">
+          <img class="compare-base" src="static/images/compare/cufed5_urefsr.jpg" width="412" height="274" alt="URefSR output on the CUFED5 example" draggable="false">
+          <img class="compare-ref" src="static/images/compare/cufed5_lq.jpg" width="412" height="274" alt="LQ input on the CUFED5 example" draggable="false">
+          <span class="compare-tag compare-tag-left" data-ref-label>LQ input</span>
+          <span class="compare-tag compare-tag-right">URefSR (ours)</span>
+          <div class="compare-divider" role="slider" tabindex="0" aria-label="Comparison divider position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% of the reference shown"><span class="compare-knob" aria-hidden="true"></span></div>
+        </div>
+
+        <div class="compare-panel">
+          <p class="control-label" id="scene-label">Test set</p>
+          <div class="segmented" role="group" aria-labelledby="scene-label">
+            <button type="button" data-scene="cufed5" aria-pressed="true">CUFED5</button>
+            <button type="button" data-scene="wrsr" aria-pressed="false">WR-SR</button>
+            <button type="button" data-scene="bird" aria-pressed="false">Bird</button>
+          </div>
+          <p class="control-label" id="ref-label">Compare URefSR with</p>
+          <div class="segmented" role="group" aria-labelledby="ref-label">
+            <button type="button" data-ref="lq" aria-pressed="true">LQ input</button>
+            <button type="button" data-ref="supir" aria-pressed="false">SUPIR+ReFIR</button>
+            <button type="button" data-ref="seesr" aria-pressed="false">SeeSR+ReFIR</button>
+            <button type="button" data-ref="adarefsr" aria-pressed="false">AdaRefSR</button>
+            <button type="button" data-ref="gt" aria-pressed="false">Ground truth</button>
+          </div>
+          <div class="compare-ref-thumb">
+            <img data-ref-img src="static/images/compare/cufed5_ref.jpg" width="184" height="274" alt="Reference image given to every method for the CUFED5 example">
+            <p><b>Reference</b><br>given to every method</p>
+          </div>
+          <p class="compare-note" data-scene-note aria-live="polite">The baselines invent the pattern of the sweater and blur the window. URefSR takes the stripes and the window panes from the reference.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure-card"><a href="static/images/visual_compare.jpg" class="zoomable"><img src="static/images/visual_compare.jpg" width="2401" height="1027" loading="lazy" alt="Grid of results on CUFED5, WR-SR, Bird and Face for the LQ input, the reference, SUPIR+ReFIR, SeeSR+ReFIR, AdaRefSR, URefSR and the ground truth, each with two magnified regions."></a></div>
+        <figcaption>Qualitative comparison with the same reference, one image per test set (real-world ×4). The baselines fill ambiguous regions from their prior, whereas URefSR takes the detail from the reference. Click to open at full resolution.</figcaption>
+      </figure>
+      <figure class="figure">
+        <div class="figure-card"><a href="static/images/visual_more.jpg" class="zoomable"><img src="static/images/visual_more.jpg" width="2601" height="2137" loading="lazy" alt="Eight more comparison rows, two per test set, arranged like the grid above."></a></div>
+        <figcaption>More examples, two per test set. SUPIR+ReFIR turns ironwork into a white maze and writes characters on a frieze, and SeeSR+ReFIR replaces a planter with a banner. URefSR draws the lace of the ironwork, the ivy of the planter, the streaked belly of a finch and the checks of a headscarf.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="analysis">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Analysis</p>
+        <h2>Why utility-aware training works</h2>
+      </div>
+
+      <div class="split analysis-block">
+        <figure class="figure split-media">
+          <div class="figure-card"><img src="static/images/utility_other_sets.png" width="1301" height="1323" loading="lazy" alt="Utility curves of AdaRefSR and URefSR on WR-SR, Bird and Face for fidelity, perception and edges, over Gaussian noise, another image, no reference, the provided reference and the ground truth."></div>
+          <figcaption>Reference utility of AdaRefSR and URefSR on WR-SR, Bird and Face (±1 std over images).</figcaption>
+        </figure>
+        <div class="split-text">
+          <h3><span class="dot dot-ours" aria-hidden="true"></span>The utility curve holds beyond CUFED5</h3>
+          <p>WR-SR, Bird and Face provide one reference per image, so we probe Gaussian noise, another image of the same set, the provided reference and the ground truth. <strong>Noise degrades AdaRefSR on every set.</strong> URefSR stays near zero for irrelevant references and gains the most from the ground truth.</p>
+          <p>The oracle gain comes from content, not pixel alignment: a left–right mirrored ground truth keeps 97% of the perceptual oracle utility (0.657 against 0.677).</p>
+        </div>
+      </div>
+
+      <div class="split split-reverse analysis-block">
+        <figure class="figure split-media">
+          <div class="figure-card"><img src="static/images/similarity_rank.png" width="1301" height="624" loading="lazy" alt="Bar chart of the DINOv2 similarity rank of the selected candidate among eight: rank 1 about 42%, rank 2 about 17%, then decreasing to about 5% for ranks 7 and 8."></div>
+          <figcaption>Similarity rank of the highest-scoring candidate among the eight candidates of each training target.</figcaption>
+        </figure>
+        <div class="split-text">
+          <h3><span class="dot dot-help" aria-hidden="true"></span>Utility is not similarity</h3>
+          <p>The candidate that the model scores highest is the most similar one by DINOv2 for <strong>only 42%</strong> of the targets. Its ranking separates crops from the target’s own album from look-alikes of other albums better than retrieval similarity does.</p>
+          <div class="callouts">
+            <div class="callout"><p class="v">0.89 AUC</p><p class="l">same album vs. look-alike, against 0.76 for DINOv2 similarity</p></div>
+            <div class="callout"><p class="v">78%</p><p class="l">top-1 pick from the target’s album, against 73% for top-1 retrieval</p></div>
+            <div class="callout"><p class="v">51%</p><p class="l">same rate for a uniformly drawn candidate</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="split analysis-block">
+        <figure class="figure split-media">
+          <div class="figure-card narrow"><img src="static/images/cfg.png" width="1200" height="690" loading="lazy" alt="Perceptual utility along the reference sweep for guidance scales w = 1, 1.5 and 2. Higher guidance lowers the utility of every reference."></div>
+          <figcaption>Classifier-free guidance on URefSR at inference; <var>w</var> = 1 is the model as used.</figcaption>
+        </figure>
+        <div class="split-text">
+          <h3><span class="dot dot-ignore" aria-hidden="true"></span>No guidance needed</h3>
+          <p>Classifier-free guidance scales every reaction to the reference by one global factor, so it amplifies harm along with help. On URefSR, guidance at <var>w</var> = 2 turns the utility negative for the L1 reference (−0.076), for the ground truth (−0.075) and on average over irrelevant references (−0.018), and raises LPIPS from 0.208 to 0.330. Selection at training time raises the help instead, so URefSR runs a single pass.</p>
+        </div>
+      </div>
+
+      <div class="analysis-wide analysis-block">
+        <div class="analysis-wide-text">
+          <h3><span class="dot dot-help" aria-hidden="true"></span>The output changes only when the reference shows the subject</h3>
+          <p>On Bird and Face, SeeSR+ReFIR draws the same detail with every reference, and noise corrupts AdaRefSR. URefSR returns its no-reference output for noise and for another image, draws the head plumes and the stubble from the provided reference, and the pale eye and the open mouth from the ground truth.</p>
+        </div>
+        <figure class="figure">
+          <div class="figure-card"><a href="static/images/sweep_bird_face.jpg" class="zoomable"><img src="static/images/sweep_bird_face.jpg" width="2601" height="2324" loading="lazy" alt="Reference sweep on a bird and a face: for noise, another image, no reference, the provided reference and the ground truth, the boxed region of SeeSR+ReFIR, AdaRefSR and URefSR outputs."></a></div>
+          <figcaption>Reference sweep on Bird and Face. Top row of each block: the reference given to every method, between the LQ input and the ground truth. Rows below: the boxed region in each method’s output. Click to open at full resolution.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="efficiency">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Efficiency</p>
+        <h2>Faster and lighter than AdaRefSR</h2>
+      </div>
+      <div class="split efficiency">
+        <figure class="figure split-media">
+          <div class="figure-card"><img src="static/images/efficiency.png" width="1201" height="714" loading="lazy" alt="LPIPS against throughput on a log scale for C2-Matching, DATSR, SeeSR+ReFIR, AdaRefSR and URefSR. URefSR has the lowest LPIPS and runs faster than AdaRefSR."></div>
+          <figcaption>LPIPS against throughput on CUFED5 (L1 reference); marker area shows peak memory.</figcaption>
+        </figure>
+        <div class="split-text">
+<div class="table-scroll"><table class="results compact" aria-describedby="cap-eff"><thead><tr><th scope="col">Method</th><th scope="col">img/s↑</th><th scope="col">Memory (GiB)↓</th><th scope="col">Params↓</th><th scope="col">TFLOPs↓</th></tr></thead><tbody>
+<tr><th scope="row">C<sup>2</sup>-Matching</th><td class="best">6.92</td><td class="best">2.56</td><td class="best">10.5M</td><td class="best">2.60</td></tr>
+<tr><th scope="row">DATSR</th><td>1.05</td><td>2.96</td><td>19.7M</td><td>4.61</td></tr>
+<tr><th scope="row">SeeSR+ReFIR (50 steps)</th><td>0.09</td><td>7.64</td><td>2.51B</td><td>405.0</td></tr>
+<tr><th scope="row">AdaRefSR</th><td>2.80</td><td>12.00</td><td>3.64B</td><td>10.58</td></tr>
+<tr class="ours"><th scope="row">URefSR <span class="ours-tag">ours</span></th><td>3.93</td><td>6.10</td><td>2.32B</td><td>7.38</td></tr>
+</tbody></table></div>
+          <p class="table-key" id="cap-eff">512×512 reference and output, one RTX A5000, batch size 1. <b>Bold</b> is the best value in its column.</p>
+          <p>URefSR runs at <strong>3.93 images/s</strong>, 1.4× faster than AdaRefSR with half its memory and a third fewer parameters, and about 40× faster than 50-step SeeSR+ReFIR. AdaRefSR runs a ReferenceNet, a degradation estimator and an image tagger beside its SR network; URefSR appends the reference tokens to a single transformer. C<sup>2</sup>-Matching is faster, but both matching-based networks have more than three times the FID.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tight" id="limitations">
+    <div class="wrap prose">
+      <h2 class="h-small">Limitations</h2>
+      <p>The evaluation relies mainly on synthetic degradations. How reliably URefSR behaves on naturally degraded photographs, especially under degradations outside the training distribution, still needs validation.</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="bibtex">
+    <div class="wrap prose">
+      <p class="eyebrow">Citation</p>
+      <h2>BibTeX</h2>
+      <div class="bibtex">
+        <button type="button" class="copy-btn" data-copy="#bibtex-code" aria-label="Copy BibTeX to clipboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Copy</span>
+        </button>
+<pre><code id="bibtex-code">@article{jiang2026urefsr,
+  title   = {Use What Helps, Ignore What Doesn't: Utility-Aware One-Step
+             Diffusion for Reference-Based Super-Resolution},
+  author  = {Jiang, Jiachen and Ding, Tianyu and Zhou, Jinxin and
+             Zhu, Huminhao and Wang, Zhao-Yang and Liu, Junhua and
+             Zhu, Zhihui and Liang, Luming},
+  journal = {arXiv preprint arXiv:2612.01952},
+  year    = {2026}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>Last updated December 2026 · <a href="https://kongwanbianjinyu.github.io/">Jiachen Jiang’s homepage</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
