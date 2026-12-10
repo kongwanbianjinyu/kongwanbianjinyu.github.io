@@ -311,27 +311,24 @@
       <div class="section-head">
         <p class="eyebrow">Analysis</p>
         <h2>Why it works: the future needs videos, the readout needs few actions</h2>
-        <p class="lead">Two probes split the policy into its two jobs, and two causal tests check which one limits performance. At 20% labeled, the few-action model has almost closed its readout gap to the all-action model, while a quarter of its future-prediction gap remains.</p>
+        <p class="lead">Two probes split the policy into its two jobs; two causal tests check which one limits performance.</p>
       </div>
 
       <div class="probes">
-        <article class="probe">
-          <h3><span class="dot dot-video" aria-hidden="true"></span>Future-prediction probe</h3>
-          <dl>
-            <dt>Measures</dt><dd>Error of the imagined future in the video autoencoder's latent space, normalized by simply copying the current frame.</dd>
-            <dt>Finding</dt><dd>The few-action model stays worse than all-action even at 20%, although it is accurate on its own training windows: it overfits to the scenes it has seen. The mixed model is at or near the all-action level at every share, even at 0%.</dd>
-          </dl>
-          <p class="verdict">More videos make better futures.</p>
-        </article>
-        <article class="probe">
-          <h3><span class="dot dot-action" aria-hidden="true"></span>Readout probe</h3>
-          <dl>
-            <dt>Measures</dt><dd>End-effector position error (mm) when the action expert is handed a nearly clean future (noise τ = 0.25).</dd>
-            <dt>Finding</dt><dd>With no actions the readout fails. With few it works: the few-action model’s readout error falls fourfold from 2% to 20% labeled and ends near the all-action level.</dd>
-          </dl>
-          <p class="verdict">A few labels already teach the readout.</p>
-        </article>
+        <figure class="figure">
+          <div class="figure-card"><img src="static/images/probes.png" width="1401" height="663" loading="lazy" alt="Probe diagrams. (b) The video expert turns the current frame and noise into an imagined future, compared with the true future to give the future-prediction error. (c) The video expert and action expert, given the current frame and the true future, output actions compared with the true actions to give the readout error."></div>
+          <figcaption>The two probes: (b) future-prediction error, (c) readout error.</figcaption>
+        </figure>
+        <ul class="verdicts">
+          <li><span class="dot dot-video" aria-hidden="true"></span>More videos make better futures.</li>
+          <li><span class="dot dot-action" aria-hidden="true"></span>A few labels already teach the readout.</li>
+        </ul>
       </div>
+
+      <figure class="figure probe-results">
+        <div class="figure-card"><a href="static/images/probe_results.png"><img src="static/images/probe_results.png" width="2401" height="632" loading="lazy" alt="Three line charts against the video-action share. (a) Future-prediction error: the few-action model is far above the all-action level, the mixed model stays near it. (b) Readout error: both models approach the all-action level by 20 percent. (c) Remaining gap: at 20 percent about a quarter of the future-prediction gap remains and almost none of the readout gap."></a></div>
+        <figcaption>Probes on held-out demos. At 20% labeled, a quarter of the future-prediction gap remains; the readout gap is almost closed.</figcaption>
+      </figure>
 
       <div class="causal">
         <div>
