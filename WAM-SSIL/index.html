@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Action Models Are Strong Semi-Supervised Imitation Learners</title>
+  <meta name="description" content="A world action model post-trained on a few video-action demonstrations plus many video-only demonstrations matches training with all actions on VLABench and RoboTwin 2.0, without inferred actions. Future prediction needs many videos; the action readout needs only a few labels.">
+  <meta name="keywords" content="world action model, WAM, semi-supervised imitation learning, SSIL, video-only demonstrations, action labels, robot learning, VLABench, RoboTwin 2.0, inverse dynamics, latent actions">
+  <link rel="canonical" href="https://kongwanbianjinyu.github.io/WAM-SSIL/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="World Action Models Are Strong Semi-Supervised Imitation Learners">
+  <meta property="og:description" content="A few video-action demos plus many video-only demos match all-action training for world action models, with no inferred actions.">
+  <meta property="og:url" content="https://kongwanbianjinyu.github.io/WAM-SSIL/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="World Action Models Are Strong Semi-Supervised Imitation Learners">
+  <meta name="twitter:description" content="Many videos teach the future; a few actions teach the readout.">
+
+  <meta name="citation_title" content="World Action Models Are Strong Semi-Supervised Imitation Learners">
+  <meta name="citation_author" content="Jiang, Jiachen">
+  <meta name="citation_author" content="Mai, Zheda">
+  <meta name="citation_author" content="Zhu, Huminhao">
+  <meta name="citation_author" content="Yao, Yifei">
+  <meta name="citation_author" content="Zhu, Zhihui">
+  <meta name="citation_publication_date" content="2026/12/01">
+  <meta name="citation_arxiv_id" content="2612.02020">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.02020">
+
+  <link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script src="static/js/main.js" defer></script>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap topnav-inner">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>WAM-SSIL
+    </a>
+    <div class="topnav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#rule">Collection rule</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="venue">arXiv 2026</p>
+    <h1>World Action Models Are Strong<br class="br-wide"> <span class="hl-video">Semi-Supervised</span> Imitation Learners</h1>
+    <p class="tagline">Many <strong class="t-video">videos</strong> teach the future. A few <strong class="t-action">actions</strong> teach the readout.</p>
+
+    <ul class="authors">
+      <li><a href="https://kongwanbianjinyu.github.io/">Jiachen Jiang</a></li>
+      <li><a href="https://zheda-mai.github.io/">Zheda Mai</a></li>
+      <li><span class="name">Huminhao Zhu</span></li>
+      <li><span class="name">Yifei Yao</span></li>
+      <li><a href="https://zhihuizhu.github.io/">Zhihui Zhu</a></li>
+    </ul>
+    <ul class="affils">
+      <li>The Ohio State University</li>
+    </ul>
+
+    <div class="buttons">
+      <a class="btn" href="https://arxiv.org/pdf/2612.02020">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper
+      </a>
+      <a class="btn" href="https://arxiv.org/abs/2612.02020">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>arXiv
+      </a>
+      <a class="btn btn-ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="section section-tight" id="overview" aria-label="Overview">
+    <div class="wrap">
+      <figure class="figure">
+        <div class="figure-card teaser">
+          <div class="panel">
+            <p class="panel-k">Post-training demos</p>
+            <div class="tiles" role="img" aria-label="Forty demonstration tiles: eight keep their actions, thirty-two are video only.">
+              <i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i>
+              <i></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i>
+              <i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i>
+            </div>
+            <ul class="legend">
+              <li><span class="sw sw-action"></span>Video + actions (20%)</li>
+              <li><span class="sw sw-video"></span>Video only (80%)</li>
+            </ul>
+            <p class="panel-note">Same tasks for both. The video-only demos carry no inferred or latent actions.</p>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+
+          <div class="panel">
+            <p class="panel-k">One world action model</p>
+            <div class="wam-stack">
+              <div class="wam-box wam-video"><p><b>Video expert</b><span>Imagines the future from the current frame and instruction. Trained on <strong>every</strong> demo.</span></p></div>
+              <div class="wam-box wam-action"><p><b>Action expert</b><span>Reads an action chunk off the imagined future. Trained on <strong>labeled</strong> demos only.</span></p></div>
+            </div>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+
+          <div class="panel">
+            <p class="panel-k">VLABench success, 5-track average</p>
+            <div class="bars">
+              <div class="bar-row"><span class="bar-name">Few-action <small>labeled 20% only</small></span><span class="bar-track"><span class="bar few" style="--w:44%"></span></span><span class="bar-val">44.0%</span></div>
+              <div class="bar-row ours"><span class="bar-name">Mixed <small>20% labeled + 80% video-only</small></span><span class="bar-track"><span class="bar mixed" style="--w:60.5%"></span></span><span class="bar-val">60.5%</span></div>
+              <div class="bar-row"><span class="bar-name">All-action <small>100% labeled</small></span><span class="bar-track"><span class="bar all" style="--w:60.2%"></span></span><span class="bar-val">60.2%</span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><strong>Few actions, many videos.</strong> Only a fifth of the target-task demonstrations keep their actions; the rest are video only. Every demonstration trains future prediction, and only the labeled ones train the action readout. The resulting mixed model matches a model trained with all actions, while training on the labeled fifth alone falls far behind.</figcaption>
+      </figure>
+
+      <div class="stats">
+        <div class="stat">
+          <p class="stat-label">Action labels needed on VLABench</p>
+          <p class="stat-value">10 <span class="unit">%</span></p>
+          <p class="stat-delta">to stay within 2 points of all-action</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Action labels needed on RoboTwin 2.0</p>
+          <p class="stat-value">4 <span class="unit">%</span></p>
+          <p class="stat-delta">87.7% vs. 89.6% with all actions</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Inferred actions for video-only demos</p>
+          <p class="stat-value">None</p>
+          <p class="stat-delta good">IDM pseudo-labels, LAPA and CLAM do no better</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Gap to all-action when acting on the imagined future</p>
+          <p class="stat-value">2.0 <span class="unit">pts</span></p>
+          <p class="stat-delta">vs. 7.6 for a current-frame policy</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="abstract">
+    <div class="wrap prose">
+      <p class="eyebrow">Abstract</p>
+      <h2 class="sr-only">Abstract</h2>
+      <p class="abstract">World action models (WAMs) jointly predict future video and robot actions, but post-training them relies on costly teleoperated actions for every demonstration. Semi-supervised imitation learning (SSIL) instead learns from a small set of video-action demonstrations and a much larger set of video-only demonstrations of the same tasks. We show on two simulated benchmarks that a WAM post-trained in this setting matches one post-trained with all actions, whereas the small video-action set alone falls far behind. Unlike earlier SSIL methods, the WAM needs no inferred actions. To understand the mechanism, we design probes and causal tests and find that the two parts of the policy need different amounts of data to generalize. Future prediction maps the current frame to an imagined future and needs many videos, which many video-only demonstrations supply. The action readout maps this future to actions and needs only a few video-action demonstrations. This suggests a collection rule: for a new condition, record video-only demonstrations first and add a few video-action demonstrations only where the readout does not transfer.</p>
+    </div>
+  </section>
+
+  <section class="section" id="setting">
+    <div class="wrap split">
+      <div class="split-text">
+        <p class="eyebrow">Setting</p>
+        <h2>Actions are the expensive part of a demonstration</h2>
+        <p>Teleoperation records what the robot sees and what it does. Post-training a world action model on a new task normally needs both for every demonstration. Semi-supervised imitation learning keeps the actions for only a few:</p>
+        <ul class="ticks">
+          <li class="t-action"><strong>A small video-action set.</strong> Camera frames paired with the robot actions that produced them.</li>
+          <li><strong>A larger video-only set.</strong> Demonstrations of the same tasks with the actions removed. The fraction of labeled demonstrations is varied to measure how many actions are really needed.</li>
+        </ul>
+        <p>Earlier SSIL methods first infer the missing actions, with an inverse-dynamics model or latent actions, and then train a policy on them. We ask whether a WAM can skip that step and learn from the videos as they are.</p>
+      </div>
+      <div class="split-media demos" role="img" aria-label="Two kinds of demonstrations. A video-action demo has a strip of six frames and an action track below it. A video-only demo has the same frames but no action track.">
+        <div class="demo">
+          <p class="demo-name"><span class="sw sw-action"></span>Video-action demo<em>few</em></p>
+          <span class="track-label">Frames</span>
+          <div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="track-label">Actions</span>
+          <div class="acts"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:80%"></i><i style="--h:70%"></i><i style="--h:52%"></i><i style="--h:35%"></i><i style="--h:46%"></i><i style="--h:68%"></i><i style="--h:90%"></i><i style="--h:74%"></i><i style="--h:55%"></i><i style="--h:42%"></i></div>
+        </div>
+        <div class="demo">
+          <p class="demo-name"><span class="sw sw-video"></span>Video-only demo<em>many</em></p>
+          <span class="track-label">Frames</span>
+          <div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="track-label">Actions</span>
+          <div class="acts-none">not recorded</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="method">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Method</p>
+        <h2>One model, two losses, no inferred actions</h2>
+        <p class="lead">The WAM has two parts. A <strong>video expert</strong> imagines the future scene; an <strong>action expert</strong> maps that imagined future to an action chunk. Each loss is applied wherever its target exists. The model follows OpenWAM and post-trains the released OpenWAM-α checkpoint.</p>
+      </div>
+
+      <div class="pipeline" role="img" aria-label="Inference pipeline: the current frame and instruction go into the video expert, which produces an imagined future; the action expert turns the imagined future into an action chunk. The video loss is applied on every demonstration; the action loss only on labeled demonstrations.">
+        <div class="node"><span class="node-k">Input</span><b>Current frame + instruction</b></div>
+        <div class="p-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="node node-video"><span class="node-k">Video expert</span><b>Future prediction</b><span class="loss loss-video">Video loss · every demo</span></div>
+        <div class="p-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="node node-future"><span class="node-k">Imagined future</span><span class="mini-strip"><i></i><i></i><i></i></span></div>
+        <div class="p-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="node node-action"><span class="node-k">Action expert</span><b>Action readout</b><span class="loss loss-action">Action loss · labeled only</span></div>
+        <div class="p-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <div class="node"><span class="node-k">Output</span><b>Action chunk</b></div>
+      </div>
+
+      <p class="objective">
+        <span class="o-video">ℒ<sub>video</sub></span> on 𝒟<sub>VA</sub> ∪ 𝒟<sub>V</sub> &nbsp;+&nbsp; <span class="o-action">ℒ<sub>action</sub></span> on 𝒟<sub>VA</sub>
+        <small>𝒟<sub>VA</sub>: video-action demonstrations. 𝒟<sub>V</sub>: video-only demonstrations. One training stage; no pseudo-labels.</small>
+      </p>
+
+      <div class="experts">
+        <article class="expert expert-video">
+          <p class="expert-kicker">Learned from every demo</p>
+          <h3>Future prediction</h3>
+          <p>Given the current frame and the task instruction, the video expert predicts how the scene will unfold. Its training target is the recorded video itself, so a video-only demonstration supervises it exactly as well as a labeled one.</p>
+          <p class="expert-foot">This is where more video helps: the future a model can imagine depends on the scenes it has seen.</p>
+        </article>
+        <article class="expert expert-action">
+          <p class="expert-kicker">Learned from labeled demos</p>
+          <h3>Action readout</h3>
+          <p>The action expert attends to the imagined future and denoises an action chunk from it. At test time the video expert runs once from pure noise, and the action expert denoises the chunk in 10 steps.</p>
+          <p class="expert-foot">Reading an action off a predicted future is a local, easy mapping. A few labeled demonstrations are enough.</p>
+        </article>
+      </div>
+
+      <div class="not-used" aria-label="Not used">
+        Not needed: <span class="chip">inverse-dynamics pseudo-labels</span><span class="chip">latent actions</span><span class="chip">extra trained models</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Results</p>
+        <h2>Few actions plus videos match all actions</h2>
+        <p class="lead">Every comparison uses the same model, recipe and demonstrations and differs only in which actions are kept. <strong>VLABench</strong> has five test tracks, one in-distribution and four for generalization; <strong>RoboTwin 2.0</strong> includes randomized scenes.</p>
+      </div>
+
+      <div class="tabs" data-tabs>
+        <div class="tablist" role="tablist" aria-label="Result views">
+          <button role="tab" id="tab-main" aria-controls="panel-main" aria-selected="true">Label efficiency</button>
+          <button role="tab" id="tab-infer" aria-controls="panel-infer" aria-selected="false" tabindex="-1">vs. inferred actions</button>
+          <button role="tab" id="tab-future" aria-controls="panel-future" aria-selected="false" tabindex="-1">Future vs. current frame</button>
+        </div>
+
+        <div role="tabpanel" id="panel-main" aria-labelledby="tab-main" tabindex="0">
+          <p class="table-caption">The mixed model stays within 2 points of all-action training down to <strong>10% labels on VLABench</strong> and <strong>4% on RoboTwin 2.0</strong>. Training on the labeled subset alone ends 16.2 and 14.3 points below all-action.</p>
+          <div class="panel-grid">
+            <div class="chart-card">
+              <h3>VLABench <span>· 5-track average, 20% labeled</span></h3>
+              <div class="bars">
+                <div class="bar-row"><span class="bar-name">Few-action</span><span class="bar-track"><span class="bar few" style="--w:44%"></span></span><span class="bar-val">44.0%</span></div>
+                <div class="bar-row ours"><span class="bar-name">Mixed (ours)</span><span class="bar-track"><span class="bar mixed" style="--w:60.5%"></span></span><span class="bar-val">60.5%</span></div>
+                <div class="bar-row"><span class="bar-name">All-action</span><span class="bar-track"><span class="bar all" style="--w:60.2%"></span></span><span class="bar-val">60.2%</span></div>
+              </div>
+            </div>
+            <div class="chart-card">
+              <h3>RoboTwin 2.0 <span>· 4% labeled</span></h3>
+              <div class="bars">
+                <div class="bar-row"><span class="bar-name">Few-action</span><span class="bar-track"><span class="bar few" style="--w:75.3%"></span></span><span class="bar-val">75.3%</span></div>
+                <div class="bar-row ours"><span class="bar-name">Mixed (ours)</span><span class="bar-track"><span class="bar mixed" style="--w:87.7%"></span></span><span class="bar-val">87.7%</span></div>
+                <div class="bar-row"><span class="bar-name">All-action</span><span class="bar-track"><span class="bar all" style="--w:89.6%"></span></span><span class="bar-val">89.6%</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="table-key">Success rate in simulation. Few-action: labeled demonstrations only. Mixed: labeled plus video-only demonstrations. All-action: every demonstration labeled.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-infer" aria-labelledby="tab-infer" tabindex="0" hidden>
+          <p class="table-caption">Inferring the missing actions does not beat using the videos directly. All methods are implemented on the same WAM with the same data, on VLABench Track 1 with 20% labeled.</p>
+          <div class="chart-card">
+            <div class="bars wide">
+              <div class="bar-row"><span class="bar-name">Few-action <small>video-only demos unused</small></span><span class="bar-track"><span class="bar few" style="--w:60.4%"></span></span><span class="bar-val">60.4%</span></div>
+              <div class="bar-row"><span class="bar-name">LAPA <small>latent actions</small></span><span class="bar-track"><span class="bar" style="--w:70.8%"></span></span><span class="bar-val">70.8%</span></div>
+              <div class="bar-row"><span class="bar-name">CLAM <small>latent actions</small></span><span class="bar-track"><span class="bar" style="--w:72%"></span></span><span class="bar-val">72.0%</span></div>
+              <div class="bar-row"><span class="bar-name">WAM as its own IDM <small>pseudo-labels</small></span><span class="bar-track"><span class="bar" style="--w:78.2%"></span></span><span class="bar-val">78.2%</span></div>
+              <div class="bar-row"><span class="bar-name">Separate IDM <small>pseudo-labels</small></span><span class="bar-track"><span class="bar" style="--w:80.4%"></span></span><span class="bar-val">80.4%</span></div>
+              <div class="bar-row ours"><span class="bar-name">Mixed (ours) <small>video loss only</small></span><span class="bar-track"><span class="bar mixed" style="--w:81.8%"></span></span><span class="bar-val">81.8%</span></div>
+              <div class="bar-row"><span class="bar-name">All-action <small>reference</small></span><span class="bar-track"><span class="bar all" style="--w:83.8%"></span></span><span class="bar-val">83.8%</span></div>
+            </div>
+            <p class="bar-axis">Success rate on VLABench Track 1; bars start at 0%.</p>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-future" aria-labelledby="tab-future" tabindex="0" hidden>
+          <p class="table-caption">Video-only data replaces actions only when the policy acts on the future it predicts. A current-frame policy, which follows Fast-WAM and differs from ours only in its attention mask, gains from the videos but stays 7.6 points below its all-action version, and inferred actions still help it. The imagined-future policy ends 2.0 points below all-action and gains nothing from inferred actions.</p>
+          <div class="table-scroll"><table class="results">
+            <thead><tr><th scope="col">Policy acts on</th><th scope="col">Few-action</th><th scope="col">Mixed</th><th scope="col">Mixed + inferred actions</th><th scope="col">All-action</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Current frame</th><td>55.5</td><td>70.2</td><td>74.4</td><td>77.8</td></tr>
+              <tr class="ours"><th scope="row">Imagined future <span class="ours-tag">ours</span></th><td class="best">60.4</td><td class="best">81.8</td><td class="best">80.4</td><td class="best">83.8</td></tr>
+            </tbody>
+          </table></div>
+          <p class="table-key">Success rate (%) on VLABench Track 1 with 20% labeled. Mixed + inferred actions adds targets from a separate IDM for the video-only demos. The current-frame policy is our implementation of the Fast-WAM mask, not the released model.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="analysis">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Analysis</p>
+        <h2>Why it works: the future needs videos, the readout needs few actions</h2>
+        <p class="lead">Two probes split the policy into its two jobs, and two causal tests check which one limits performance. At 20% labeled, the few-action model has almost closed its readout gap to the all-action model, while a quarter of its future-prediction gap remains.</p>
+      </div>
+
+      <div class="probes">
+        <article class="probe">
+          <h3><span class="dot dot-video" aria-hidden="true"></span>Future-prediction probe</h3>
+          <dl>
+            <dt>Measures</dt><dd>Error of the imagined future in the video autoencoder's latent space, normalized by simply copying the current frame.</dd>
+            <dt>Finding</dt><dd>The few-action model stays worse than all-action even at 20%, although it is accurate on its own training windows: it overfits to the scenes it has seen. The mixed model is at or near the all-action level at every share, even at 0%.</dd>
+          </dl>
+          <p class="verdict">More videos make better futures.</p>
+        </article>
+        <article class="probe">
+          <h3><span class="dot dot-action" aria-hidden="true"></span>Readout probe</h3>
+          <dl>
+            <dt>Measures</dt><dd>End-effector position error (mm) when the action expert is handed a nearly clean future (noise τ = 0.25).</dd>
+            <dt>Finding</dt><dd>With no actions the readout fails. With few it works: the few-action model’s readout error falls fourfold from 2% to 20% labeled and ends near the all-action level.</dd>
+          </dl>
+          <p class="verdict">A few labels already teach the readout.</p>
+        </article>
+      </div>
+
+      <div class="causal">
+        <div>
+          <h3>Train the video expert on videos alone, then freeze it</h3>
+          <p class="causal-text">A video expert is trained on all videos without any actions and frozen; an action expert is then trained on it with the 20% labeled demos, for as many steps as the mixed model. This pair comes close to the mixed model, so the gain lives in future prediction.</p>
+          <div class="chart-card">
+            <div class="bars">
+              <div class="bar-row"><span class="bar-name">Few-action</span><span class="bar-track"><span class="bar few" style="--w:60.4%"></span></span><span class="bar-val">60.4%</span></div>
+              <div class="bar-row"><span class="bar-name">Frozen video expert + few-action readout</span><span class="bar-track"><span class="bar frozen" style="--w:79.4%"></span></span><span class="bar-val">79.4%</span></div>
+              <div class="bar-row ours"><span class="bar-name">Mixed (ours)</span><span class="bar-track"><span class="bar mixed" style="--w:81.8%"></span></span><span class="bar-val">81.8%</span></div>
+            </div>
+            <p class="bar-axis">Success rate on VLABench Track 1, 20% labeled.</p>
+          </div>
+        </div>
+        <div>
+          <h3>Swap the experts between models</h3>
+          <p class="causal-text">The experts of the few-action model (weak) and the all-action model (strong) are recombined, and open-loop error is measured on the video-only demos, whose actions only the strong model saw. The error follows the video expert: a strong action expert cannot make up for a weak video expert.</p>
+          <div class="chart-card">
+            <table class="matrix">
+              <thead><tr><td></td><th scope="col">Weak action expert</th><th scope="col">Strong action expert</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Weak video expert</th><td class="hi">28.7<small>mm</small></td><td class="hi">30.2<small>mm</small></td></tr>
+                <tr><th scope="row">Strong video expert</th><td class="lo">15.0<small>mm</small></td><td class="lo">11.9<small>mm</small></td></tr>
+              </tbody>
+            </table>
+            <p class="caveat">Open-loop end-effector error, lower is better. This shows future prediction sets the ceiling on open-loop error; it does not show that it explains every closed-loop failure.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rule">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Collection rule</p>
+        <h2>Record videos first; add actions only where the readout fails</h2>
+        <p class="lead">If future prediction is what needs data and the readout is cheap, a new deployment condition can be checked before anyone teleoperates at scale.</p>
+      </div>
+
+      <ol class="steps">
+        <li class="s-video"><b>Record video-only demos</b>for the new condition.</li>
+        <li class="s-action"><b>Add about five labeled demos per task</b>to check whether the existing readout transfers. The check needs no training.</li>
+        <li><b>Readout error near familiar data?</b>Videos may be enough.</li>
+        <li class="s-action"><b>Readout error much higher?</b>Collect more video-action demos.</li>
+      </ol>
+
+      <div class="examples">
+        <article class="example">
+          <div class="example-head"><h3>New VLABench layouts</h3><span class="ratio ok">1.2× error</span></div>
+          <div class="bars">
+            <div class="bar-row"><span class="bar-name">Readout error, familiar data</span><span class="bar-track"><span class="bar familiar" style="--w:80.8%"></span></span><span class="bar-val">10.5 mm</span></div>
+            <div class="bar-row"><span class="bar-name">Readout error, new layouts</span><span class="bar-track"><span class="bar new-ok" style="--w:100%"></span></span><span class="bar-val">13.0 mm</span></div>
+          </div>
+          <p class="outcome"><b>Videos suffice.</b> Adding 10 labeled demos per task moves success only from 78.4% to 78.9%.</p>
+        </article>
+        <article class="example">
+          <div class="example-head"><h3>RoboTwin 2.0 randomized scenes</h3><span class="ratio bad">4.2× error</span></div>
+          <div class="bars">
+            <div class="bar-row"><span class="bar-name">Readout error, familiar data</span><span class="bar-track"><span class="bar familiar" style="--w:23.1%"></span></span><span class="bar-val">3.0 mm</span></div>
+            <div class="bar-row"><span class="bar-name">Readout error, randomized scenes</span><span class="bar-track"><span class="bar new-bad" style="--w:97.7%"></span></span><span class="bar-val">12.7 mm</span></div>
+          </div>
+          <p class="outcome"><b>Add actions.</b> Video-only data on randomized scenes reaches 45.2%; labeled demos covering both scene types reach 89.0%.</p>
+        </article>
+      </div>
+      <p class="rule-note">Bars share one scale (0 to 13 mm). Across the four conditions tested, we suggest a range of error ratios rather than a single universal threshold.</p>
+    </div>
+  </section>
+
+  <section class="section alt section-tight" id="scope">
+    <div class="wrap prose">
+      <h2 class="h-small">Scope</h2>
+      <ul class="scope-list">
+        <li>All evidence comes from simulated benchmarks with scripted experts.</li>
+        <li>The video-only demonstrations come from the same robot and expert as the labeled ones; videos from other robots or from humans are not tested.</li>
+        <li>The comparison with inferred and latent actions holds for the implementations and settings tested. It does not claim such actions never help other policies.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="bibtex">
+    <div class="wrap prose">
+      <p class="eyebrow">Citation</p>
+      <h2>BibTeX</h2>
+      <div class="bibtex">
+        <button type="button" class="copy-btn" data-copy="#bibtex-code" aria-label="Copy BibTeX to clipboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Copy</span>
+        </button>
+<pre><code id="bibtex-code">@article{jiang2026world,
+  title   = {World Action Models Are Strong Semi-Supervised Imitation Learners},
+  author  = {Jiang, Jiachen and Mai, Zheda and Zhu, Huminhao and
+             Yao, Yifei and Zhu, Zhihui},
+  journal = {arXiv preprint arXiv:2612.02020},
+  year    = {2026}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>Last updated December 2026 · <a href="https://kongwanbianjinyu.github.io/">Jiachen Jiang’s homepage</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
